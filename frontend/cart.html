@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cart</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      background: #0f2027;
+      color: white;
+      font-family: Poppins;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 15px;
+      padding: 15px;
+    }
+    #cart-count {
+    transition: transform 0.3s ease;
+    display: inline-block;
+}
+
+/* Hiệu ứng phóng to thu nhỏ khi có item mới */
+.bump {
+    transform: scale(1.5);
+    background-color: #ffc107 !important; /* Đổi sang màu vàng khi nhảy số */
+}
+.fade-in {
+  animation: fadeIn 0.8s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+  </style>
+  <link rel="stylesheet" href="css/footer.css">
+</head>
+
+<body>
+
+<div id="header-placeholder"></div>
+
+<div class="container mt-5">
+  <h2>🛒 Your Cart</h2>
+
+  <div id="cart-list" class="mt-4"></div>
+</div>
+
+<script src="js/main.js"></script>
+<script src="js/tracker.js"></script>
+<script>
+function renderCart() {
+    const cart = getCartData();
+
+    if (cart.length === 0) {
+      document.getElementById("cart-list").innerHTML = `
+        <div class="text-center mt-5 fade-in">
+          <h5 class="text-light">Your cart is empty</h5>
+          <p class="text-muted">No products have been added yet</p>
+        </div>
+      `;
+      return;
+    }
+
+    fetch("http://localhost:4000/books")
+    .then(res => res.json())
+    .then(allBooks => {
+      let html = "";
+      let total = 0;
+
+      cart.forEach(item => {
+        const book = allBooks.find(b => b.id === item.book_id);
+        if (!book) return;
+
+        const quantity = Number(item.quantity) || 1;
+        const itemTotal = Number(book.price) * quantity;
+        total += itemTotal;
+
+        html += `
+          <div class="card mb-3 d-flex flex-row align-items-center justify-content-between fade-in">
+            <div class="d-flex align-items-center">
+              <img src="${book.image}" style="width: 60px; height: 80px; object-fit: cover; border-radius: 8px; margin-right: 15px;">
+              <div>
+                <h5 class="mb-0">${book.title}</h5>
+                <small class="text-warning">${Number(book.price).toLocaleString()} VND</small>
+                <div class="mt-2 d-flex align-items-center gap-1">
+                  <button class="btn btn-sm btn-outline-light" onclick="changeCartQuantity(${book.id}, -1)">-</button>
+                  <span class="px-2 bg-secondary rounded">${quantity}</span>
+                  <button class="btn btn-sm btn-outline-light" onclick="changeCartQuantity(${book.id}, 1)">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="text-end">
+              <div><strong>${itemTotal.toLocaleString()} VND</strong></div>
+              <button class="btn btn-outline-danger btn-sm mt-2" onclick="removeFromCart(${book.id})">Remove</button>
+            </div>
+          </div>
+        `;
+      });
+
+      const isLoggedIn = localStorage.getItem('authToken') && localStorage.getItem('authToken').trim() !== '';
+      const checkoutButtonText = isLoggedIn ? 'Checkout now' : 'Login to Checkout';
+      const checkoutButtonClass = isLoggedIn ? 'btn-success' : 'btn-warning';
+
+      html += `
+        <div class="mt-4 p-3 border-top border-secondary d-flex justify-content-between align-items-center">
+          <div>
+            <h4>Total: <span class="text-warning">${total.toLocaleString()} VND</span></h4>
+            ${!isLoggedIn ? '<small class="text-muted">🔐 Login required to checkout</small>' : ''}
+          </div>
+          <button class="btn ${checkoutButtonClass} px-5 py-2" onclick="checkout()">${checkoutButtonText}</button>
+        </div>
+      `;
+
+      document.getElementById("cart-list").innerHTML = html;
+    });
+}
+
+renderCart();
+
+
+// ✅ REMOVE + RENDER LẠI
+function removeFromCart(id) {
+    removeItemFromCart(id);
+    renderCart();
+}
+
+
+// CHECK LOGIN
+function isLoggedIn() {
+    const token = localStorage.getItem('authToken');
+    return token && token.trim() !== '';
+}
+
+
+// MỞ MODAL CHECKOUT
+function checkout() {
+    if (!isLoggedIn()) {
+        const modal = new bootstrap.Modal(document.getElementById('loginRequiredModal'));
+        modal.show();
+        return;
+    }
+
+    const cart = getCartData();
+    if (cart.length === 0) {
+        alert('Cart is empty');
+        return;
+    }
+
+    const modal = new bootstrap.Modal(document.getElementById('shippingAddressModal'));
+    modal.show();
+}
+
+
+// ✅ GẮN SỰ KIỆN CLICK CHO NÚT CHECKOUT (AUTO)
+document.addEventListener("DOMContentLoaded", () => {
+    const btn = document.querySelector('#shippingAddressModal .btn-success');
+    if (btn) {
+        btn.addEventListener('click', confirmCheckout);
+    }
+});
+
+
+// ✅ CHECKOUT HOÀN CHỈNH
+function confirmCheckout() {
+    const shippingAddress = document.getElementById('shippingAddress').value.trim();
+    const phoneNumber = document.getElementById('phoneNumber').value.trim();
+
+    if (!shippingAddress) {
+        alert('Please enter shipping address');
+        return;
+    }
+
+    if (!phoneNumber || !/^[-+0-9\s]{7,20}$/.test(phoneNumber)) {
+        alert('Please enter a valid phone number');
+        return;
+    }
+
+    const cart = getCartData();
+
+    if (cart.length === 0) {
+        alert('Cart is empty');
+        return;
+    }
+
+    const items = cart.map(item => ({
+        book_id: Number(item.book_id),
+        quantity: Number(item.quantity) || 1
+    }));
+
+    fetch('http://localhost:4000/books')
+    .then(res => res.json())
+    .then(allBooks => {
+
+        let total_price = 0;
+
+        items.forEach(item => {
+            const book = allBooks.find(b => b.id === item.book_id);
+            if (book) {
+                total_price += Number(book.price) * item.quantity;
+            }
+        });
+
+        const token = localStorage.getItem('authToken');
+
+        return fetch('http://localhost:4000/api/orders', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({
+                items,
+                total_price,
+                shipping_address: shippingAddress,
+                phone: phoneNumber
+            })
+        });
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) throw new Error(data.error);
+
+        // 🔥 CLEAR CART
+        localStorage.removeItem(getCartKey());
+        renderCart();
+
+        document.getElementById('cart-count').innerText = '0';
+
+        alert('✅ Order placed successfully!');
+
+        bootstrap.Modal.getInstance(document.getElementById('shippingAddressModal')).hide();
+        window.location.href = 'index.html';
+    })
+    .catch(err => {
+        console.error(err);
+        alert('❌ Order failed: ' + err.message);
+    });
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

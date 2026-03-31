@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Role Test - BookStore</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); color: white; min-height: 100vh; }
+  </style>
+</head>
+<body>
+
+  <div id="header-placeholder"></div>
+
+  <div class="container mt-5">
+    <h1>🔐 Role-Based Access Test</h1>
+    <div class="row mt-4">
+      <div class="col-md-6">
+        <div class="card bg-dark p-4">
+          <h3>Current Status</h3>
+          <p><strong>Token:</strong> <span id="currentToken">None</span></p>
+          <p><strong>Role:</strong> <span id="currentRole">Not logged in</span></p>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="card bg-dark p-4">
+          <h3>Login Test</h3>
+          <button class="btn btn-primary me-2" onclick="loginAsAdmin()">Login as Admin</button>
+          <button class="btn btn-secondary me-2" onclick="loginAsUser()">Login as User</button>
+          <button class="btn btn-danger" onclick="logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-4">
+      <div class="col-12">
+        <div class="card bg-dark p-4">
+          <h3>Navigation Visibility Test</h3>
+          <p>Check if "AI Dashboard" link appears/disappears based on role:</p>
+          <ul class="list-group list-group-flush">
+            <li class="list-group-item bg-dark text-white">Not logged in: Should see "Account" link only</li>
+            <li class="list-group-item bg-dark text-white">User logged in: Should see "Logout" button, no "AI Dashboard"</li>
+            <li class="list-group-item bg-dark text-white">Admin logged in: Should see "AI Dashboard" + "Logout" button</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      // Load header
+      const h = await fetch('header.html');
+      document.getElementById('header-placeholder').innerHTML = await h.text();
+
+      // Update header visibility
+      if (typeof updateHeaderVisibility === 'function') {
+        updateHeaderVisibility();
+      }
+
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const token = localStorage.getItem('authToken');
+      const role = localStorage.getItem('authRole');
+
+      document.getElementById('currentToken').textContent = token ? token.substring(0, 20) + '...' : 'None';
+      document.getElementById('currentRole').textContent = role || 'Not logged in';
+    }
+
+    async function loginAsAdmin() {
+      try {
+        const response = await fetch('http://localhost:4000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'admin', password: 'admin123' })
+        });
+        const data = await response.json();
+        if (data.token) {
+          localStorage.setItem('authToken', data.token);
+          localStorage.setItem('authRole', data.role);
+          updateStatus();
+          if (typeof updateHeaderVisibility === 'function') {
+            updateHeaderVisibility();
+          }
+          alert('Logged in as Admin!');
+        }
+      } catch (error) {
+        alert('Login failed: ' + error.message);
+      }
+    }
+
+    async function loginAsUser() {
+      try {
+        const response = await fetch('http://localhost:4000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'user', password: 'user123' })
+        });
+        const data = await response.json();
+        if (data.token) {
+          localStorage.setItem('authToken', data.token);
+          localStorage.setItem('authRole', data.role);
+          updateStatus();
+          if (typeof updateHeaderVisibility === 'function') {
+            updateHeaderVisibility();
+          }
+          alert('Logged in as User!');
+        }
+      } catch (error) {
+        alert('Login failed: ' + error.message);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('authRole');
+      updateStatus();
+      if (typeof updateHeaderVisibility === 'function') {
+        updateHeaderVisibility();
+      }
+      alert('Logged out!');
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>

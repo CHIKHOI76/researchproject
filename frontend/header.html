@@ -1,0 +1,150 @@
+<header class="sticky-top shadow-sm">
+  <nav class="navbar navbar-expand-lg py-3 px-4">
+    <div class="container-fluid">
+      <a href="index.html" class="navbar-brand text-white fw-bold fs-3" style="letter-spacing: 1px;">
+        <span style="color: #ff512f;">📚</span> AI <span class="text-info">BookStore</span>
+      </a>
+
+      <button class="navbar-toggler btn-outline-light" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="navbarContent">
+        <div class="mx-auto my-3 my-lg-0" style="width: 45%;">
+          <div class="input-group shadow-sm">
+            <input type="text" class="form-control bg-dark border-secondary text-white shadow-none" 
+                   placeholder="Search books by AI tags..." style="border-radius: 20px 0 0 20px; border-right: none;">
+            <button class="btn btn-outline-info px-4" style="border-radius: 0 20px 20px 0; border-left: none;">
+              🔍
+            </button>
+          </div>
+        </div>
+
+        <ul class="navbar-nav mb-2 mb-lg-0 align-items-center">
+          <li class="nav-item px-2">
+            <a href="index.html" class="nav-link text-white-50 hover-text-white">Home</a>
+          </li>
+          <li class="nav-item px-2 admin-only" style="display: none;">
+            <a href="admin.html" class="nav-link text-white-50 hover-text-white">AI Dashboard</a>
+          </li>
+          <li class="nav-item px-2">
+            <a href="cart.html" class="btn btn-buy position-relative d-flex align-items-center px-4">
+              <span class="me-2">🛒</span> Cart
+              <span id="cart-count" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark border border-dark">
+                0
+              </span>
+            </a>
+          </li>
+          <li class="nav-item px-2 user-logged-in" style="display: none;">
+            <div class="dropdown">
+              <button class="btn btn-outline-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                👤 <span id="headerUsername">User</span>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end bg-dark">
+                <li><a class="dropdown-item text-white" href="profile.html">👤 Profile</a></li>
+                <li><hr class="dropdown-divider bg-secondary"></li>
+                <li><a class="dropdown-item text-white" href="#" onclick="logout()">🚪 Logout</a></li>
+              </ul>
+            </div>
+          </li>
+          <li class="nav-item px-2 user-not-logged-in">
+            <a href="login.html" class="nav-link text-white-50 hover-text-white">Account</a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="bg-black bg-opacity-25 py-2 px-4 border-top border-secondary border-opacity-25 d-none d-lg-block">
+    <div class="container-fluid d-flex gap-4 fs-7 text-white-50">
+      <span class="hover-text-info cursor-pointer small">✨ AI Recommendations</span>
+      <span class="hover-text-info cursor-pointer small">🔥 Best Sellers</span>
+      <span class="hover-text-info cursor-pointer small">💻 Technology</span>
+      <span class="hover-text-info cursor-pointer small">🛡️ Security Logs</span>
+    </div>
+  </div>
+</header>
+
+<style>
+  .navbar { background: rgba(10, 15, 20, 0.9) !important; backdrop-filter: blur(15px); }
+  .hover-text-white:hover { color: white !important; transition: 0.3s; }
+  .hover-text-info:hover { color: #0dcaf0 !important; cursor: pointer; transition: 0.2s; }
+  .fs-7 { font-size: 0.85rem; }
+  .sticky-top { border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .btn-buy { background: linear-gradient(45deg, #ff512f, #dd2476); border: none; font-weight: 500; border-radius: 12px; }
+  .form-control::placeholder { color: rgba(255,255,255,0.4); font-size: 0.9rem; }
+</style>
+
+<script>
+function updateHeaderVisibility() {
+  const token = localStorage.getItem('authToken');
+  const role = localStorage.getItem('authRole');
+
+  const adminElements = document.querySelectorAll('.admin-only');
+  const loggedInElements = document.querySelectorAll('.user-logged-in');
+  const notLoggedInElements = document.querySelectorAll('.user-not-logged-in');
+
+  if (token && role === 'admin') {
+    // Admin logged in
+    adminElements.forEach(el => el.style.display = 'block');
+    loggedInElements.forEach(el => el.style.display = 'block');
+    notLoggedInElements.forEach(el => el.style.display = 'none');
+
+    // Set username in dropdown
+    const username = token.split('-')[0];
+    document.getElementById('headerUsername').textContent = username;
+  } else if (token && role === 'user') {
+    // Regular user logged in
+    adminElements.forEach(el => el.style.display = 'none');
+    loggedInElements.forEach(el => el.style.display = 'block');
+    notLoggedInElements.forEach(el => el.style.display = 'none');
+
+    // Set username in dropdown
+    const username = token.split('-')[0];
+    document.getElementById('headerUsername').textContent = username;
+  } else {
+    // Not logged in
+    adminElements.forEach(el => el.style.display = 'none');
+    loggedInElements.forEach(el => el.style.display = 'none');
+    notLoggedInElements.forEach(el => el.style.display = 'block');
+  }
+}
+
+function logout() {
+  localStorage.removeItem('authToken');
+  localStorage.removeItem('authRole');
+  updateHeaderVisibility();
+  window.location.href = 'index.html';
+}
+
+// Update visibility on page load
+document.addEventListener('DOMContentLoaded', updateHeaderVisibility);
+
+// Also update when localStorage changes (for login/logout)
+window.addEventListener('storage', updateHeaderVisibility);
+</script>
+<div class="modal fade" id="bookDetailModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content" style="background: rgba(20, 30, 40, 0.95); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1); color: white;">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold" id="modalTitle">Book Title</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="col-md-5 text-center">
+            <img id="modalImage" src="" class="img-fluid rounded-3 shadow" style="max-height: 400px; width: 100%; object-fit: cover;">
+          </div>
+          <div class="col-md-7">
+            <h3 id="modalPrice" class="text-warning fw-bold mb-3"></h3>
+            <p id="modalDescription" class="text-light opacity-75" style="line-height: 1.6; min-height: 100px;"></p>
+            <hr class="opacity-25">
+            <div class="d-flex gap-3 mt-4">
+                <button onclick="addToCartFromModal()" class="btn btn-buy px-5 py-2">Add to Cart 🛒</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

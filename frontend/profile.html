@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Profile - AI BookStore</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); color: white; min-height: 100vh; }
+    .profile-card { background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; }
+    .avatar { width: 100px; height: 100px; background: linear-gradient(45deg, #ff512f, #dd2476); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; font-weight: bold; color: white; margin: 0 auto; }
+    .stat-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 15px; padding: 20px; text-align: center; }
+    .btn-edit { background: linear-gradient(45deg, #ff512f, #dd2476); border: none; border-radius: 25px; padding: 10px 30px; color: white; }
+    .btn-edit:hover { opacity: 0.9; color: white; }
+  </style>
+</head>
+<body>
+
+  <div id="header-placeholder"></div>
+
+  <div class="container mt-5" id="profileContainer" style="display: none;">
+    <div class="row justify-content-center">
+      <div class="col-lg-8">
+        <div class="profile-card p-5 mb-4">
+          <div class="text-center mb-4">
+            <div class="avatar mb-3">
+              <span id="userInitial">U</span>
+            </div>
+            <h2 id="userName" class="mb-1">Loading...</h2>
+            <p id="userRole" class="text-info mb-0">User</p>
+          </div>
+
+          <div class="row text-center mb-4">
+            <div class="col-md-4">
+              <div class="stat-card">
+                <h3 id="booksCount">0</h3>
+                <p class="mb-0 small text-muted text-uppercase">Books in Cart</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card">
+                <h3 id="loginCount">0</h3>
+                <p class="mb-0 small text-muted text-uppercase">Login Sessions</p>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card">
+                <h3 id="memberSince">0</h3>
+                <p class="mb-0 small text-muted text-uppercase">Days Member</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="col-md-6">
+              <h4 class="mb-3">📋 Account Info</h4>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Username</label>
+                <input type="text" class="form-control bg-dark text-white border-secondary" id="profileUsername" readonly>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Email</label>
+                <input type="email" class="form-control bg-dark text-white border-secondary" id="profileEmail" readonly>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Role</label>
+                <input type="text" class="form-control bg-dark text-white border-secondary" id="profileRole" readonly>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <h4 class="mb-3">🔐 Security</h4>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Password</label>
+                <div class="input-group">
+                  <input type="password" class="form-control bg-dark text-white border-secondary" value="••••••••" readonly>
+                  <button class="btn btn-outline-info" onclick="showChangePasswordModal()">Change</button>
+                </div>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Last Login</label>
+                <input type="text" class="form-control bg-dark text-white border-secondary" id="lastLogin" readonly>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Status</label>
+                <input type="text" class="form-control bg-dark text-success border-secondary" value="Active" readonly>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center mt-4">
+            <button id="editProfileBtn" class="btn btn-edit me-2" onclick="enterEditProfile()">Edit Profile</button>
+            <button id="saveProfileBtn" class="btn btn-success me-2 d-none" onclick="saveProfile()">Save Changes</button>
+            <button id="cancelEditBtn" class="btn btn-secondary me-2 d-none" onclick="cancelEdit()">Cancel</button>
+            <button class="btn btn-outline-danger" onclick="handleLogout()">Logout</button>
+          </div>
+        </div>
+
+        <div class="profile-card p-4">
+          <h4 class="mb-3">📊 Recent Activity</h4>
+          <div id="recentActivity" class="list-group list-group-flush">
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="changePasswordModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content bg-dark text-white border-secondary">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title">Change Password</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Current Password</label>
+            <input type="password" class="form-control bg-secondary text-white" id="currentPassword">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">New Password</label>
+            <input type="password" class="form-control bg-secondary text-white" id="newPassword">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Confirm New Password</label>
+            <input type="password" class="form-control bg-secondary text-white" id="confirmPassword">
+          </div>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" onclick="changePassword()">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="js/main.js"></script>
+
+  <script>
+    let currentUser = null;
+
+    async function init() {
+      // 1. Load Header
+      try {
+        const h = await fetch('header.html');
+        if(h.ok) document.getElementById('header-placeholder').innerHTML = await h.text();
+      } catch(e) { console.log("Header not found"); }
+
+      // 2. Check Login
+      const token = localStorage.getItem('authToken');
+      if (!token) {
+        alert("Bạn cần đăng nhập để xem Profile!");
+        window.location.href = 'login.html';
+        return;
+      }
+
+      // 3. Load Data
+      await loadUserProfile();
+      await loadRecentOrders();
+      document.getElementById('profileContainer').style.display = 'block';
+    }
+
+    async function loadUserProfile() {
+      const token = localStorage.getItem('authToken');
+      try {
+        const response = await fetch('http://localhost:4000/api/profile', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+
+        if (!response.ok) {
+          throw new Error('Unauthorized or Server Error');
+        }
+
+        currentUser = await response.json();
+        displayUserProfile();
+        loadUserStats();
+      } catch (error) {
+        console.error('Error:', error);
+        document.getElementById('userName').textContent = "User Profile";
+        alert('Không thể kết nối server. Vui lòng kiểm tra node server.js');
+      }
+    }
+
+    function displayUserProfile() {
+      if (!currentUser) return;
+      
+      const username = currentUser.username || "User";
+      document.getElementById('userInitial').textContent = username.charAt(0).toUpperCase();
+      document.getElementById('userName').textContent = username;
+      document.getElementById('userRole').textContent = currentUser.role || "User";
+      
+      document.getElementById('profileUsername').value = username;
+      document.getElementById('profileEmail').value = currentUser.email || "";
+      document.getElementById('profileRole').value = currentUser.role || "user";
+      document.getElementById('memberSince').textContent = currentUser.member_since_days || 0;
+      document.getElementById('lastLogin').value = new Date().toLocaleString();
+    }
+
+    function loadUserStats() {
+      // Giỏ hàng từ LocalStorage (main.js)
+      let count = 0;
+      if (typeof getCartData === 'function') {
+        const cart = getCartData();
+        count = cart.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+      }
+      document.getElementById('booksCount').textContent = count;
+
+      // Số lần login giả lập hoặc từ localStorage
+      const sessionKey = `loginSessions_${currentUser.username}`;
+      const sessions = localStorage.getItem(sessionKey) || '1';
+      document.getElementById('loginCount').textContent = sessions;
+    }
+
+    async function loadRecentOrders() {
+      const token = localStorage.getItem('authToken');
+      const list = document.getElementById('recentActivity');
+      try {
+        const res = await fetch('http://localhost:4000/api/orders/my', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const orders = await res.json();
+        
+        if (orders && orders.length > 0) {
+          list.innerHTML = orders.slice(0, 3).map(o => `
+            <div class="list-group-item bg-transparent text-white border-secondary py-3">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 class="mb-0">Đơn hàng #${o.id}</h6>
+                  <small class="text-muted">${new Date(o.created_at).toLocaleDateString()}</small>
+                </div>
+                <span class="badge bg-info">${o.status}</span>
+              </div>
+            </div>
+          `).join('');
+        } else {
+          list.innerHTML = '<p class="text-muted small p-3">Chưa có đơn hàng nào gần đây.</p>';
+        }
+      } catch (e) {
+        list.innerHTML = '<p class="text-danger small p-3">Không thể tải hoạt động.</p>';
+      }
+    }
+
+    function showChangePasswordModal() {
+      new bootstrap.Modal(document.getElementById('changePasswordModal')).show();
+    }
+
+    function enterEditProfile() {
+      document.getElementById('profileUsername').removeAttribute('readonly');
+      document.getElementById('profileEmail').removeAttribute('readonly');
+      document.getElementById('editProfileBtn').classList.add('d-none');
+      document.getElementById('saveProfileBtn').classList.remove('d-none');
+      document.getElementById('cancelEditBtn').classList.remove('d-none');
+    }
+
+    function cancelEdit() {
+      displayUserProfile();
+      document.getElementById('profileUsername').setAttribute('readonly', true);
+      document.getElementById('profileEmail').setAttribute('readonly', true);
+      document.getElementById('editProfileBtn').classList.remove('d-none');
+      document.getElementById('saveProfileBtn').classList.add('d-none');
+      document.getElementById('cancelEditBtn').classList.add('d-none');
+    }
+
+    async function saveProfile() {
+      const username = document.getElementById('profileUsername').value.trim();
+      const email = document.getElementById('profileEmail').value.trim();
+      const token = localStorage.getItem('authToken');
+
+      if (!username || !email) {
+        alert('Username và Email không được bỏ trống');
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:4000/api/profile', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ username, email })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không thể cập nhật profile');
+
+        currentUser.username = username;
+        currentUser.email = email;
+        displayUserProfile();
+        cancelEdit();
+
+        // Sau khi đổi username, cập nhật header và cart key
+        localStorage.setItem('authToken', data.token || token);
+        localStorage.setItem('authRole', currentUser.role || localStorage.getItem('authRole'));
+        if (typeof updateHeaderVisibility === 'function') updateHeaderVisibility();
+
+        alert('Cập nhật profile thành công');
+      } catch (err) {
+        alert('Lỗi: ' + err.message);
+      }
+    }
+
+    async function changePassword() {
+      const current_password = document.getElementById('currentPassword').value;
+      const new_password = document.getElementById('newPassword').value;
+      const confirm_password = document.getElementById('confirmPassword').value;
+      const token = localStorage.getItem('authToken');
+
+      if (!current_password || !new_password || !confirm_password) {
+        alert('Vui lòng điền đầy đủ thông tin đổi mật khẩu');
+        return;
+      }
+      if (new_password !== confirm_password) {
+        alert('Mật khẩu mới và xác nhận không trùng khớp');
+        return;
+      }
+
+      try {
+        const res = await fetch('http://localhost:4000/api/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ current_password, new_password })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không thể đổi mật khẩu');
+
+        document.getElementById('currentPassword').value = '';
+        document.getElementById('newPassword').value = '';
+        document.getElementById('confirmPassword').value = '';
+
+        alert('Đổi mật khẩu thành công');
+        bootstrap.Modal.getInstance(document.getElementById('changePasswordModal')).hide();
+      } catch (err) {
+        alert('Error: ' + err.message);
+      }
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('authToken');
+      localStorage.removeItem('authRole');
+      window.location.href = 'login.html';
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
